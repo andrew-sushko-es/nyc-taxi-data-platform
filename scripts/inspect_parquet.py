@@ -1,0 +1,44 @@
+import pyarrow.parquet as pq
+import pyarrow.compute as pc
+import pathlib
+
+def inspect_parquet(src: pathlib.Path):
+    parquet_file = pq.ParquetFile(src)
+    row_groups = parquet_file.metadata.num_row_groups
+    print(f"file_name: {src.name}")
+    print(f"num_rows: {parquet_file.metadata.num_rows};")
+    print(f"num_columns: {parquet_file.metadata.num_columns};")
+    print(f"num_row_groups: {row_groups};")
+    print(f"file_size: {src.stat().st_size}")
+    print(parquet_file.schema)
+
+    for group in range(row_groups):
+        group_metadata = parquet_file.metadata.row_group(group)
+        print(f"Group {group + 1}:")
+        print(f"num_rows={group_metadata.num_rows}")
+        print(f"total_byte_size={group_metadata.total_byte_size}")
+        
+
+def inspect_sample(src: pathlib.Path, sample_size: int = 10000):
+    parquet_file = pq.ParquetFile(src)
+    
+    for batch in parquet_file.iter_batches(sample_size):
+        print('slice: ', batch.slice(length=5))
+        for [i, column] in enumerate(batch.schema):
+            print(f"Column {column.name} with Type {column.type} have {batch.column(i).null_count} nulls")
+        break
+     
+    
+def profile_data(src: pathlib.Path, sample_size: int = 10000):
+    parquet_file = pq.ParquetFile(src)
+    for batch in parquet_file.iter_batches(sample_size, columns=["passenger_count", "trip_distance", "payment_type","fare_amount", "total_amount"]):
+        for i, column in enumerate(batch.schema):
+            column_info = batch.column(i)
+            print(f"Column {column.name}")
+            print(f"Null count: {column_info.null_count}")
+            print("0 values count", pc.sum(pc.equal(column_info, 0)))
+            print("Negative values count: ", pc.sum(pc.less(column_info, 0)))
+            print("Min value: ", pc.min(column_info))
+            print("Max value: ", pc.max(column_info))
+                
+        break
