@@ -34,11 +34,30 @@ def profile_data(src: pathlib.Path, sample_size: int = 10000):
     for batch in parquet_file.iter_batches(sample_size, columns=["passenger_count", "trip_distance", "payment_type","fare_amount", "total_amount"]):
         for i, column in enumerate(batch.schema):
             column_info = batch.column(i)
+            if column.name in ['fare_amount', 'total_amount']:
+                filtered = column_info.filter(pc.less(column_info, 0))
+                print(filtered)
             print(f"Column {column.name}")
             print(f"Null count: {column_info.null_count}")
             print("0 values count", pc.sum(pc.equal(column_info, 0)))
             print("Negative values count: ", pc.sum(pc.less(column_info, 0)))
             print("Min value: ", pc.min(column_info))
             print("Max value: ", pc.max(column_info))
-                
+               
+        break
+
+def investigate_negative_transactions(src: pathlib.Path, sample_size: int = 10000):
+    parquet_file = pq.ParquetFile(src)
+    for batch in parquet_file.iter_batches(sample_size, columns=["passenger_count", "trip_distance", "payment_type","fare_amount", "total_amount"]):
+        mask = pc.or_(pc.less(batch["fare_amount"], 0), pc.less(batch["total_amount"], 0))
+        filtered_batch = pc.filter(batch, mask)
+        print(filtered_batch.slice(length=10))
+        print("Rows count: ", filtered_batch.num_rows)
+        counts = pc.value_counts(filtered_batch["payment_type"])
+        for item in counts:
+            print("payment_type: ", item["values"].as_py(), "count: ", item["counts"].as_py())
+
+        print("fare_amount and total_amount < 0", pc.sum( pc.and_(pc.less(batch["fare_amount"], 0), pc.less(batch["total_amount"], 0))))
+        print("fare_amount < 0", pc.sum(pc.less(batch["fare_amount"], 0)))
+        print("total_amount < 0", pc.sum(pc.less(batch["total_amount"], 0)))
         break
