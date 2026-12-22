@@ -61,3 +61,14 @@ def investigate_negative_transactions(src: pathlib.Path, sample_size: int = 1000
         print("fare_amount < 0", pc.sum(pc.less(batch["fare_amount"], 0)))
         print("total_amount < 0", pc.sum(pc.less(batch["total_amount"], 0)))
         break
+
+def inspect_batches(src: pathlib.Path, sample_size: int = 100000):
+    parquet_file = pq.ParquetFile(src)
+    sum_rows = 0
+    for batch_number, batch in enumerate(parquet_file.iter_batches(sample_size)):
+        print("Batch Number: ", batch_number)
+        print("Rows Number: ", batch.num_rows)
+        print("Columns Number: ", batch.num_columns)
+        sum_rows += batch.num_rows
+
+    print("Total Sum rows: ", sum_rows)
