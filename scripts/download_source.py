@@ -3,7 +3,7 @@ import urllib.request
 import hashlib
 
 
-def download_source(file_url: str, destination: Path):
+def download_source(file_url: str, destination: Path) -> str:
     destination.parent.mkdir(parents=True, exist_ok=True)
 
     tmp_file = destination.with_suffix(destination.suffix + ".part")
@@ -34,6 +34,6 @@ def download_source(file_url: str, destination: Path):
 
         tmp_file.replace(destination)
         return hash_sum.hexdigest()
-    except:
+    except Exception:
         tmp_file.unlink(missing_ok=True)
         raise

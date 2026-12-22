@@ -10,7 +10,8 @@ def main():
     # investigate_negative_transactions(path)
     source = "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2025-01.parquet"
     destination = pathlib.Path("data/raw/yellow_tripdata_2025-01.parquet")
-    download_source(source, destination)
+    result = download_source(source, destination)
+    print(result)
 
 
 if __name__ == "__main__":
