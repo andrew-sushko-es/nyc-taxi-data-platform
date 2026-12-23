@@ -1,5 +1,6 @@
 import pyarrow.parquet as pq
 import pyarrow.compute as pc
+from pyarrow import RecordBatch
 import pathlib
 
 def inspect_parquet(src: pathlib.Path):
@@ -62,6 +63,11 @@ def investigate_negative_transactions(src: pathlib.Path, sample_size: int = 1000
         print("total_amount < 0", pc.sum(pc.less(batch["total_amount"], 0)))
         break
 
+def validate_timestamps(batch: RecordBatch):
+    less_equal_mask = pc.less_equal(batch["tpep_pickup_datetime"], batch["tpep_dropoff_datetime"])
+    not_null_mask = pc.and_(pc.invert(pc.is_null(batch["tpep_pickup_datetime"])), pc.invert(pc.is_null(batch["tpep_dropoff_datetime"])))
+    return pc.fill_null(pc.and_(less_equal_mask, not_null_mask), False)
+
 def inspect_batches(src: pathlib.Path, sample_size: int = 100000):
     parquet_file = pq.ParquetFile(src)
     sum_rows = 0
@@ -70,5 +76,6 @@ def inspect_batches(src: pathlib.Path, sample_size: int = 100000):
         print("Rows Number: ", batch.num_rows)
         print("Columns Number: ", batch.num_columns)
         sum_rows += batch.num_rows
+        print(validate_timestamps(batch))
 
     print("Total Sum rows: ", sum_rows)
