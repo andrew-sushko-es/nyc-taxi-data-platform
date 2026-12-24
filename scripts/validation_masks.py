@@ -1,13 +1,14 @@
 import pyarrow.compute as pc
 from pyarrow import RecordBatch
+import pyarrow as pa
 
 def validate_trip_distance(batch: RecordBatch):
     distance_column = batch["trip_distance"]
 
-    positive_distance_mask = pc.greater_equal(distance_column, 0)
+    non_negative_distance_mask = pc.greater_equal(distance_column, 0)
     not_null_mask = pc.invert(pc.is_null(distance_column))
 
-    return pc.fill_null(pc.and_(positive_distance_mask, not_null_mask), False)
+    return pc.fill_null(pc.and_(non_negative_distance_mask, not_null_mask), False)
 
 def validate_timestamps(batch: RecordBatch):
     pick_up_column = batch["tpep_pickup_datetime"]
@@ -22,14 +23,30 @@ def validate_amounts(batch: RecordBatch):
     fare_amount_column = batch["fare_amount"]
     total_amount_column = batch["total_amount"]
 
-    return pc.fill_null(
-        pc.and_(
+    return pc.and_(
             pc.invert(pc.is_null(fare_amount_column)), pc.invert(pc.is_null(total_amount_column))
-            ), False
-        )
+            )
+
+def flag_negative_amounts(batch: RecordBatch):
+    fare_amount_column = batch["fare_amount"]
+    total_amount_column = batch["total_amount"]
+
+    negative_fare_amount_mask = pc.fill_null(pc.less(fare_amount_column, 0), False)
+    negative_total_amount_mask = pc.fill_null(pc.less(total_amount_column, 0), False)
+
+    return {
+        "negative_fare_amount_mask": negative_fare_amount_mask,
+        "negative_total_amount_mask": negative_total_amount_mask
+    }
+
+def validate_payment_type(batch: RecordBatch):
+    valid_types = pa.array([0, 1, 2, 3, 4, 5, 6])
+    payment_type_column = batch["payment_type"]
+    return pc.fill_null(pc.is_in(payment_type_column, value_set=valid_types),False)
 
 def validate_batch(batch: RecordBatch):
-    return pc.and_(
-        pc.and_(validate_timestamps(batch), validate_trip_distance(batch)), 
-        validate_amounts(batch)
-        )
+    valid_timestamps_and_distance_mask = pc.and_(validate_timestamps(batch), validate_trip_distance(batch))
+    with_valid_amounts_mask = pc.and_(validate_amounts(batch), valid_timestamps_and_distance_mask)
+    with_valid_payment_type_mask = pc.and_(validate_payment_type(batch), with_valid_amounts_mask)
+
+    return with_valid_payment_type_mask

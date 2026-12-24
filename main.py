@@ -14,9 +14,11 @@ def main():
     trip_distance=[12.5, 0, 0.001, -1.5, None, 12]
     fare_amount=[19, 0, 0.001, -1.5, None, 12]
     total_amount=[100, 50, 25, -5, None, -9]
+    payment_type=[10, 1, 2, 0, None, 6]
+    
 
-    names = ["tpep_pickup_datetime", "tpep_dropoff_datetime", "trip_distance", "fare_amount", "total_amount"]
-    batch = pa.RecordBatch.from_arrays([pick_up_times, drop_off_times, trip_distance, fare_amount, total_amount], names)
+    names = ["tpep_pickup_datetime", "tpep_dropoff_datetime", "trip_distance", "fare_amount", "total_amount", "payment_type"]
+    batch = pa.RecordBatch.from_arrays([pick_up_times, drop_off_times, trip_distance, fare_amount, total_amount, payment_type], names)
     print(validate_batch(batch))
 
 
