@@ -7,3 +7,8 @@ requires-python = ">=3.14"
 dependencies = [
     "pyarrow>=26.0.1",
 ]
+
+[dependency-groups]
+dev = [
+    "pyarrow-stubs>=26.0.1.20261224",
+]
