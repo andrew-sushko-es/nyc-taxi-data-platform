@@ -45,6 +45,15 @@ def validate_payment_type(batch: RecordBatch):
     payment_type_column = batch["payment_type"]
     return pc.fill_null(pc.is_in(payment_type_column, value_set=valid_types),False)
 
+def get_rejection_reasons(batch: RecordBatch):
+    reasons = {
+        "invalid_timestamps":  pc.invert(validate_timestamps(batch)),
+        "invalid_trip_distance": pc.invert(validate_trip_distance(batch)),
+        "invalid_amounts": pc.invert(validate_amounts(batch)),
+        "invalid_payment_type": pc.invert(validate_payment_type(batch)),
+    }
+    return reasons
+
 def validate_batch(batch: RecordBatch):
     valid_timestamps_and_distance_mask = pc.and_(validate_timestamps(batch), validate_trip_distance(batch))
     with_valid_amounts_mask = pc.and_(validate_amounts(batch), valid_timestamps_and_distance_mask)

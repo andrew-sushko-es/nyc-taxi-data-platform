@@ -3,7 +3,7 @@ import pyarrow.compute as pc
 from pyarrow import  BooleanArray, RecordBatch
 import pathlib
 from typing import TypedDict
-from .validation_masks import validate_batch, flag_negative_amounts
+from .validation_masks import validate_batch, flag_negative_amounts, get_rejection_reasons
 
 def inspect_parquet(src: pathlib.Path):
     parquet_file = pq.ParquetFile(src)
@@ -96,7 +96,8 @@ def update_validation_stats(batch: RecordBatch, stats: Stats):
     stats["negative_fare_amount"] += count_mask_values(negative_amounts_masks["negative_fare_amount_mask"])
     stats["negative_total_amount"] += count_mask_values(negative_amounts_masks["negative_total_amount_mask"])
 
-def validate_parquet_file(src: str, batch_size: int = 10000):
+
+def validate_parquet_file(src: pathlib.Path, batch_size: int = 10000):
     parquet_file = pq.ParquetFile(src)
     stats: Stats = {
         "total_rows": 0,
@@ -105,11 +106,21 @@ def validate_parquet_file(src: str, batch_size: int = 10000):
         "negative_fare_amount": 0,
         "negative_total_amount": 0,
     }
+    columns = ["tpep_pickup_datetime", "tpep_dropoff_datetime", "trip_distance", "fare_amount", "total_amount", "payment_type"]
 
-    for batch in parquet_file.iter_batches(batch_size):
+    reasons_stats = {}
+
+    for batch in parquet_file.iter_batches(batch_size, columns=columns):
         update_validation_stats(batch, stats)
+        reasons = get_rejection_reasons(batch)
+        for key in reasons:
+            if key not in reasons_stats:
+                reasons_stats[key] = 0
 
-    return stats
+            reasons_stats[key] += pc.sum(reasons[key]).as_py()
+
+
+    return {"stats": stats, "reasons_stats": reasons_stats }
 
 
 
