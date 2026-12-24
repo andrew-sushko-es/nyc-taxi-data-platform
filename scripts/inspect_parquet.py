@@ -1,7 +1,9 @@
 import pyarrow.parquet as pq
 import pyarrow.compute as pc
-from pyarrow import RecordBatch
+from pyarrow import  BooleanArray, RecordBatch
 import pathlib
+from typing import TypedDict
+from .validation_masks import validate_batch, flag_negative_amounts
 
 def inspect_parquet(src: pathlib.Path):
     parquet_file = pq.ParquetFile(src)
@@ -73,3 +75,25 @@ def inspect_batches(src: pathlib.Path, sample_size: int = 100000):
         sum_rows += batch.num_rows
 
     print("Total Sum rows: ", sum_rows)
+
+
+def count_mask_values(mask: BooleanArray):
+    return pc.sum(mask).as_py()
+
+class Stats(TypedDict):
+    total_rows: int
+    valid_rows: int
+    rejected_rows: int
+    negative_fare_amount: int
+    negative_total_amount: int
+
+def update_validation_stats(batch: RecordBatch, stats: Stats):
+    valid_batch_mask = validate_batch(batch)
+    negative_amounts_masks = flag_negative_amounts(batch)
+    stats["total_rows"] += batch.num_rows
+    stats["valid_rows"] += count_mask_values(valid_batch_mask)
+    stats["rejected_rows"] += count_mask_values(pc.invert(valid_batch_mask))
+    stats["negative_fare_amount"] += count_mask_values(negative_amounts_masks["negative_fare_amount_mask"])
+    stats["negative_total_amount"] += count_mask_values(negative_amounts_masks["negative_total_amount_mask"])
+
+

@@ -2,6 +2,7 @@ import pathlib
 from scripts.download_source import download_source
 import pyarrow as pa
 from scripts.validation_masks import validate_batch
+from scripts.inspect_parquet import update_validation_stats, Stats
 
 def main():
     source = "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2025-01.parquet"
@@ -19,8 +20,15 @@ def main():
 
     names = ["tpep_pickup_datetime", "tpep_dropoff_datetime", "trip_distance", "fare_amount", "total_amount", "payment_type"]
     batch = pa.RecordBatch.from_arrays([pick_up_times, drop_off_times, trip_distance, fare_amount, total_amount, payment_type], names)
-    print(validate_batch(batch))
-
+    stats: Stats = {
+        "total_rows": 0,
+        "valid_rows": 0,
+        "rejected_rows": 0,
+        "negative_fare_amount": 0,
+        "negative_total_amount": 0,
+    }
+    update_validation_stats(batch, stats)
+    print(stats)
 
 if __name__ == "__main__":
     main()

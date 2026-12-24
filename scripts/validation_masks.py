@@ -1,6 +1,7 @@
 import pyarrow.compute as pc
-from pyarrow import RecordBatch
+from pyarrow import RecordBatch, BooleanArray
 import pyarrow as pa
+from typing import Literal
 
 def validate_trip_distance(batch: RecordBatch):
     distance_column = batch["trip_distance"]
@@ -27,7 +28,7 @@ def validate_amounts(batch: RecordBatch):
             pc.invert(pc.is_null(fare_amount_column)), pc.invert(pc.is_null(total_amount_column))
             )
 
-def flag_negative_amounts(batch: RecordBatch):
+def flag_negative_amounts(batch: RecordBatch) -> dict[Literal["negative_fare_amount_mask" , "negative_total_amount_mask"], BooleanArray]:
     fare_amount_column = batch["fare_amount"]
     total_amount_column = batch["total_amount"]
 
