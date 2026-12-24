@@ -96,4 +96,21 @@ def update_validation_stats(batch: RecordBatch, stats: Stats):
     stats["negative_fare_amount"] += count_mask_values(negative_amounts_masks["negative_fare_amount_mask"])
     stats["negative_total_amount"] += count_mask_values(negative_amounts_masks["negative_total_amount_mask"])
 
+def validate_parquet_file(src: str, batch_size: int = 10000):
+    parquet_file = pq.ParquetFile(src)
+    stats: Stats = {
+        "total_rows": 0,
+        "valid_rows": 0,
+        "rejected_rows": 0,
+        "negative_fare_amount": 0,
+        "negative_total_amount": 0,
+    }
+
+    for batch in parquet_file.iter_batches(batch_size):
+        update_validation_stats(batch, stats)
+
+    return stats
+
+
+
 
