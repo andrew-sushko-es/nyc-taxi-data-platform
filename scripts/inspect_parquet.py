@@ -98,7 +98,8 @@ def update_validation_stats(batch: RecordBatch, stats: Stats):
 
 
 def split_valid_rejected(batch: RecordBatch):
-    return {"valid_batch": pc.filter(batch, validate_batch(batch)), "rejected_batch": pc.filter(batch, pc.invert(validate_batch(batch)))}
+    validate_mask = validate_batch(batch)
+    return {"valid_batch": pc.filter(batch, validate_mask), "rejected_batch": pc.filter(batch, pc.invert(validate_mask))}
     
 
 def validate_parquet_file(src: pathlib.Path, batch_size: int = 10000):
@@ -117,15 +118,12 @@ def validate_parquet_file(src: pathlib.Path, batch_size: int = 10000):
 
     for batch in parquet_file.iter_batches(batch_size, columns=columns):
         update_validation_stats(batch, stats)
-        split_operation = split_valid_rejected(batch)
         reasons = get_rejection_reasons(batch)
         for key in reasons:
             if key not in reasons_stats:
                 reasons_stats[key] = 0
 
             reasons_stats[key] += count_mask_values(reasons[key])
-        rejected_records += split_operation["rejected_batch"].to_pylist()
-
 
     return {"stats": stats, "reasons_stats": reasons_stats, "rejected_records": rejected_records }
 
