@@ -117,7 +117,7 @@ def validate_parquet_file(src: pathlib.Path, batch_size: int = 10000):
             if key not in reasons_stats:
                 reasons_stats[key] = 0
 
-            reasons_stats[key] += pc.sum(reasons[key]).as_py()
+            reasons_stats[key] += count_mask_values(reasons[key])
 
 
     return {"stats": stats, "reasons_stats": reasons_stats }
