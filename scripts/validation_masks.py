@@ -11,7 +11,9 @@ def validate_trip_distance(batch: RecordBatch):
 
     return pc.fill_null(pc.and_(non_negative_distance_mask, not_null_mask), False)
 
-def validate_pickup_after_dropoff(batch: RecordBatch):
+
+
+def validate_dropoff_after_pickup(batch: RecordBatch):
     pick_up_column = batch["tpep_pickup_datetime"]
     drop_off_column = batch["tpep_dropoff_datetime"]
     return pc.less_equal(pick_up_column, drop_off_column)
@@ -24,8 +26,14 @@ def validate_dropoff_timestamp(batch: RecordBatch):
     drop_off_column = batch["tpep_dropoff_datetime"]
     return pc.invert(pc.is_null(drop_off_column))
 
+def validate_pickup_after_dropoff(batch: RecordBatch):
+    pick_up_column = batch["tpep_pickup_datetime"]
+    drop_off_column = batch["tpep_dropoff_datetime"]
+    
+    return pc.and_(pc.and_(validate_pickup_timestamp(batch), validate_dropoff_timestamp(batch)), pc.less(drop_off_column, pick_up_column))
+
 def validate_timestamps(batch: RecordBatch):
-    less_equal_mask = validate_pickup_after_dropoff(batch)
+    less_equal_mask = validate_dropoff_after_pickup(batch)
     not_null_mask = pc.and_(validate_pickup_timestamp(batch), validate_dropoff_timestamp(batch))
 
     return pc.fill_null(pc.and_(less_equal_mask, not_null_mask), False)
@@ -60,7 +68,7 @@ def get_rejection_reasons(batch: RecordBatch):
         "invalid_timestamps":  pc.invert(validate_timestamps(batch)),
         "missing_pickup_timestamp": pc.invert(validate_pickup_timestamp(batch)),
         "missing_dropoff_timestamp": pc.invert(validate_dropoff_timestamp(batch)),
-        "pickup_after_dropoff": pc.invert(validate_pickup_after_dropoff(batch)),
+        "pickup_after_dropoff": validate_pickup_after_dropoff(batch),
         "invalid_trip_distance": pc.invert(validate_trip_distance(batch)),
         "invalid_amounts": pc.invert(validate_amounts(batch)),
         "invalid_payment_type": pc.invert(validate_payment_type(batch)),
